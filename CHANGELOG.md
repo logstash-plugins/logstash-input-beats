@@ -1,3 +1,6 @@
+## 7.0.9
+  - Clarify error message for unhandled errors [#536](https://github.com/logstash-plugins/logstash-input-beats/pull/536)
+
 ## 7.0.8
   - Update Netty dependency to 4.1.132.Final [#535](https://github.com/logstash-plugins/logstash-input-beats/pull/535)
 
