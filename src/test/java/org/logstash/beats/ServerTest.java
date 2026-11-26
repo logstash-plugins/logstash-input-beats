@@ -23,7 +23,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import static java.lang.Thread.sleep;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.number.IsCloseTo.closeTo;
@@ -56,7 +55,7 @@ public class ServerTest {
 
         final AtomicBoolean otherCause = new AtomicBoolean(false);
 
-        server.setMessageListener(new MessageListener() {
+        final MessageListener messageListener = new MessageListener() {
             public void onNewConnection(ChannelHandlerContext ctx) {
                 // Make sure connection is closed on exception too.
                 if (random.nextInt(10) < 1) {
@@ -82,21 +81,21 @@ public class ServerTest {
                     otherCause.set(true);
                 }
             }
-        });
+        };
 
         Runnable serverTask = new Runnable() {
             @Override
             public void run() {
                 try {
-                    server.listen();
+                    server.run(messageListener);
                 } catch (InterruptedException e) {
                 }
             }
         };
 
+        server.bind(); // bind synchronously, so clients never connect before the server is listening
         Thread thread = new Thread(serverTask);
         thread.start();
-        sleep(1000); // give some time to travis..
 
         try {
             for (int i = 0; i < concurrentConnections; i++) {
@@ -119,7 +118,7 @@ public class ServerTest {
         final CountDownLatch latch = new CountDownLatch(concurrentConnections);
         final AtomicBoolean exceptionClose = new AtomicBoolean(false);
         final Server server = new Server("testServer", host, randomPort, inactivityTime, eventLoopThreadCount, executorThreadCount);
-        server.setMessageListener(new MessageListener() {
+        final MessageListener messageListener = new MessageListener() {
             @Override
             public void onNewConnection(ChannelHandlerContext ctx) {
             }
@@ -137,21 +136,21 @@ public class ServerTest {
             public void onException(ChannelHandlerContext ctx, Throwable cause) {
                     exceptionClose.set(true);
             }
-        });
+        };
 
         Runnable serverTask = new Runnable() {
             @Override
             public void run() {
                 try {
-                    server.listen();
+                    server.run(messageListener);
                 } catch (InterruptedException e) {
                 }
             }
         };
 
+        server.bind(); // bind synchronously, so clients never connect before the server is listening
         Thread thread = new Thread(serverTask);
         thread.start();
-        sleep(1000); // give some time to travis..
 
         try {
             long started = System.currentTimeMillis();
@@ -176,19 +175,18 @@ public class ServerTest {
     public void testServerShouldAcceptConcurrentConnection() throws InterruptedException {
         final Server server = new Server("testServer", host, randomPort, 30, eventLoopThreadCount, executorThreadCount);
         SpyListener listener = new SpyListener();
-        server.setMessageListener(listener);
         Runnable serverTask = new Runnable() {
             @Override
             public void run() {
                 try {
-                    server.listen();
+                    server.run(listener);
                 } catch (InterruptedException e) {
                 }
             }
         };
 
+        server.bind(); // bind synchronously, so clients never connect before the server is listening
         new Thread(serverTask).start();
-        sleep(1000); // start server give is some time.
 
         // Each connection is sending 1 batch.
         int ConcurrentConnections = 5;
