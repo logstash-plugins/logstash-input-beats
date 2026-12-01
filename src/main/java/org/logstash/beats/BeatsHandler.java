@@ -109,7 +109,6 @@ public class BeatsHandler extends SimpleChannelInboundHandler<Batch> {
                     } else {
                         logger.error(format("Unhandled exception: " + cause + " (caused by: " + realCause + ")"));
                     }
-                    super.exceptionCaught(ctx, cause);
                 }
             }
         } finally {
