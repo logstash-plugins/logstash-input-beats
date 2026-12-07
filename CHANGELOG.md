@@ -1,3 +1,6 @@
+## 6.9.14
+  - Update Netty dependency to 4.1.141.Final [#584](https://github.com/logstash-plugins/logstash-input-beats/pull/584)
+
 ## 6.9.13
   - Update Netty dependency to 4.1.138.Final [#580](https://github.com/logstash-plugins/logstash-input-beats/pull/580)
 
