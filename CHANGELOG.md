@@ -1,3 +1,6 @@
+## 7.0.17
+  - Fix: event transform no longer fails with "no implicit conversion of String into Hash" when a decoded field is a scalar but the event already has a hash at that field [#498](https://github.com/logstash-plugins/logstash-input-beats/issues/498)
+
 ## 7.0.16
   - Update Netty dependency to 4.1.141.Final [#585](https://github.com/logstash-plugins/logstash-input-beats/pull/585)
 

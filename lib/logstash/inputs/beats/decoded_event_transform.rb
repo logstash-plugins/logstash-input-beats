@@ -12,7 +12,7 @@ module LogStash module Inputs class Beats
       hash.each do |k, v|
         #could be a nested map, so we need to merge and not overwrite
         existing_value = event.get(k)
-        if existing_value.is_a?(Hash)
+        if existing_value.is_a?(Hash) && v.is_a?(Hash)
           existing_value = existing_value.merge(v)
         else
           existing_value = v
