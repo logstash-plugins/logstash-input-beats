@@ -42,6 +42,27 @@ describe LogStash::Inputs::Beats::DecodedEventTransform do
     expect(subject.get("@metadata")).to include(map["@metadata"])
   end
 
+  context "when the event already has a hash at a field the map sets" do
+    let(:event) { LogStash::Event.new("field" => { "a" => 1 }) }
+
+    context "and the decoded value is a string" do
+      let(:map) { { "field" => "plain string" } }
+
+      it "replaces the hash with the decoded value" do
+        expect { subject }.not_to raise_error
+        expect(subject.get("field")).to eq("plain string")
+      end
+    end
+
+    context "and the decoded value is a hash" do
+      let(:map) { { "field" => { "b" => 2 } } }
+
+      it "merges the decoded hash into the existing one" do
+        expect(subject.get("field")).to eq("a" => 1, "b" => 2)
+      end
+    end
+  end
+
   context "map contains a timestamp" do
     context "when its valid" do
       let(:timestamp) { Time.now }
