@@ -97,10 +97,10 @@ public class V2Batch implements Batch {
     void addMessage(int sequenceNumber, ByteBuf buffer, int size) {
         written++;
         if (internalBuffer.writableBytes() < size + (2 * SIZE_OF_INT)) {
-            int requiredSize = internalBuffer.capacity() + size + (2 * SIZE_OF_INT);
+            int requiredSize = internalBuffer.writerIndex() + size + (2 * SIZE_OF_INT);
             eventuallyLogIdealMaxOrder(requiredSize, logger);
 
-            internalBuffer.capacity(requiredSize);
+            internalBuffer.capacity(Math.max(requiredSize, (int) Math.min(Integer.MAX_VALUE, 2L * internalBuffer.capacity())));
         }
         internalBuffer.writeInt(sequenceNumber);
         internalBuffer.writeInt(size);
@@ -152,7 +152,7 @@ public class V2Batch implements Batch {
             int nextMaxOrder = defaultMaxOrder;
             do {
                 nextMaxOrder ++;
-            } while (requiredSize > (defaultPageSize << nextMaxOrder));
+            } while (nextMaxOrder <= NETTY_MAXIMUM_ORDER && requiredSize > ((long) defaultPageSize << nextMaxOrder));
             return nextMaxOrder;
         } else {
             return defaultMaxOrder;

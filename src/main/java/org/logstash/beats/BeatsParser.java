@@ -2,7 +2,6 @@ package org.logstash.beats;
 
 
 import io.netty.buffer.ByteBuf;
-import io.netty.buffer.ByteBufOutputStream;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.handler.codec.ByteToMessageDecoder;
 import org.apache.logging.log4j.LogManager;
@@ -10,6 +9,7 @@ import org.apache.logging.log4j.Logger;
 
 
 import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.charset.Charset;
 import java.util.HashMap;
 import java.util.List;
@@ -228,10 +228,22 @@ public class BeatsParser extends ByteToMessageDecoder {
 
     private void decompressImpl(final ByteBuf in, final ByteBuf out) throws IOException {
         Inflater inflater = new Inflater();
-        try (
-                ByteBufOutputStream buffOutput = new ByteBufOutputStream(out);
-                InflaterOutputStream inflaterStream = new InflaterOutputStream(buffOutput, inflater)
-        ) {
+        // grow geometrically: ByteBufOutputStream grows large buffers in 4MiB steps, copying the whole buffer on each step
+        OutputStream output = new OutputStream() {
+            @Override
+            public void write(int b) {
+                write(new byte[] {(byte) b}, 0, 1);
+            }
+
+            @Override
+            public void write(byte[] b, int off, int len) {
+                if (out.writableBytes() < len) {
+                    out.capacity(Math.max(out.writerIndex() + len, (int) Math.min(Integer.MAX_VALUE, 2L * out.capacity())));
+                }
+                out.writeBytes(b, off, len);
+            }
+        };
+        try (InflaterOutputStream inflaterStream = new InflaterOutputStream(output, inflater)) {
             in.readBytes(inflaterStream, requiredBytes);
         } finally {
             inflater.end();

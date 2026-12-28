@@ -1,3 +1,7 @@
+## 7.0.18
+  - Fix a beatsHandler thread spinning at 100% CPU, stalling every connection it serves, when a batch is larger than 1GiB
+  - Grow the batch and decompression buffers geometrically instead of copying the whole buffer on every resize
+
 ## 7.0.17
   - Update Netty dependency to 4.1.142.Final [#589](https://github.com/logstash-plugins/logstash-input-beats/pull/589)
 
