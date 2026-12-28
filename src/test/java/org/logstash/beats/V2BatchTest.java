@@ -204,4 +204,26 @@ public class V2BatchTest {
 
         loggerSpy.verifyNoLog("MaxOrder lover then the one already reported aren't logged");
     }
+
+    @Test
+    public void bufferGrowsGeometrically() throws Exception {
+        V2Batch sut = new V2Batch();
+        java.lang.reflect.Field field = V2Batch.class.getDeclaredField("internalBuffer");
+        field.setAccessible(true);
+        ByteBuf payload = Unpooled.wrappedBuffer(new byte[1024]);
+        int resizes = 0;
+        try {
+            for (int i = 1; i <= 1000; i++) {
+                int capacity = ((ByteBuf) field.get(sut)).capacity();
+                payload.readerIndex(0);
+                sut.addMessage(i, payload, payload.readableBytes());
+                if (((ByteBuf) field.get(sut)).capacity() != capacity) {
+                    resizes++;
+                }
+            }
+            assertTrue("expected a logarithmic number of resizes, got " + resizes, resizes < 20);
+        } finally {
+            sut.release();
+        }
+    }
 }

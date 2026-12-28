@@ -97,7 +97,7 @@ public class V2Batch implements Batch {
     void addMessage(int sequenceNumber, ByteBuf buffer, int size) {
         written++;
         if (internalBuffer.writableBytes() < (long) size + (2 * SIZE_OF_INT)) {
-            long requiredSizeLong = (long) internalBuffer.capacity() + size + (2 * SIZE_OF_INT);
+            long requiredSizeLong = (long) internalBuffer.writerIndex() + size + (2 * SIZE_OF_INT);
             if (requiredSizeLong > Integer.MAX_VALUE) {
                 // fail with a clear error instead of overflowing into a negative capacity
                 throw new InvalidFrameProtocolException(String.format(
@@ -107,7 +107,7 @@ public class V2Batch implements Batch {
             int requiredSize = (int) requiredSizeLong;
             eventuallyLogIdealMaxOrder(requiredSize, logger);
 
-            internalBuffer.capacity(requiredSize);
+            internalBuffer.capacity(Math.max(requiredSize, (int) Math.min(Integer.MAX_VALUE, 2L * internalBuffer.capacity())));
         }
         internalBuffer.writeInt(sequenceNumber);
         internalBuffer.writeInt(size);
