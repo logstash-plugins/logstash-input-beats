@@ -1,3 +1,8 @@
+## 6.9.16
+  - Fix an issue where a batch larger than 1GiB could make a Beats connection thread spin at 100% CPU indefinitely, eventually stalling the input. [#590](https://github.com/logstash-plugins/logstash-input-beats/pull/590)
+    Oversized batches are now rejected with a clear error and the connection is closed
+  - Grow the batch and decompression buffers geometrically instead of copying the whole buffer on every resize
+
 ## 6.9.15
   - Update Netty dependency to 4.1.142.Final [#588](https://github.com/logstash-plugins/logstash-input-beats/pull/588)
 
