@@ -167,6 +167,26 @@ public class V2BatchTest {
         loggerSpy.verifyLevel(Level.ERROR);
     }
 
+    @Test(timeout = 5000)
+    public void givenHugeBufferSizeThenIdealMaxOrderCalculationTerminatesAndErrorIsLogged() {
+        V2Batch sut = new V2Batch();
+        sut.eventuallyLogIdealMaxOrder(Integer.MAX_VALUE, loggerSpy);
+
+        loggerSpy.verifyLogMessage("Error message is printed for sizes that overflow the int shift",
+                "Received batch of size {} bytes that is too large to fit into the pre-allocated memory pool. Reduce the size of the batch to improve performance and avoid data loss.");
+        loggerSpy.verifyLevel(Level.ERROR);
+    }
+
+    @Test(expected = InvalidFrameProtocolException.class)
+    public void givenRequiredSizeOverflowingIntThenBatchIsRejectedWithClearError() {
+        V2Batch sut = new V2Batch();
+        try {
+            sut.addMessage(1, Unpooled.EMPTY_BUFFER, Integer.MAX_VALUE);
+        } finally {
+            sut.release();
+        }
+    }
+
     @Test
     public void givenWarningLogAlreadyPrintedForMaxOrderThenAnyOtherIdealMaxOrderMinorThanThatArentPrinted() {
         // actual maxOrder is 8, the system has already reported an ideal maxOrder of 11, then it wouldn't report

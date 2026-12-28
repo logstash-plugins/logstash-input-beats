@@ -96,8 +96,15 @@ public class V2Batch implements Batch {
      */
     void addMessage(int sequenceNumber, ByteBuf buffer, int size) {
         written++;
-        if (internalBuffer.writableBytes() < size + (2 * SIZE_OF_INT)) {
-            int requiredSize = internalBuffer.capacity() + size + (2 * SIZE_OF_INT);
+        if (internalBuffer.writableBytes() < (long) size + (2 * SIZE_OF_INT)) {
+            long requiredSizeLong = (long) internalBuffer.capacity() + size + (2 * SIZE_OF_INT);
+            if (requiredSizeLong > Integer.MAX_VALUE) {
+                // fail with a clear error instead of overflowing into a negative capacity
+                throw new InvalidFrameProtocolException(String.format(
+                        "Received batch of size %d bytes, which exceeds the maximum buffer size of %d bytes. Reduce the size of the batch or of the events.",
+                        requiredSizeLong, Integer.MAX_VALUE));
+            }
+            int requiredSize = (int) requiredSizeLong;
             eventuallyLogIdealMaxOrder(requiredSize, logger);
 
             internalBuffer.capacity(requiredSize);
@@ -152,7 +159,7 @@ public class V2Batch implements Batch {
             int nextMaxOrder = defaultMaxOrder;
             do {
                 nextMaxOrder ++;
-            } while (requiredSize > (defaultPageSize << nextMaxOrder));
+            } while (nextMaxOrder <= NETTY_MAXIMUM_ORDER && requiredSize > ((long) defaultPageSize << nextMaxOrder));
             return nextMaxOrder;
         } else {
             return defaultMaxOrder;
