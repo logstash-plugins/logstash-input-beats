@@ -167,6 +167,26 @@ public class V2BatchTest {
         loggerSpy.verifyLevel(Level.ERROR);
     }
 
+    @Test(timeout = 5000)
+    public void givenHugeBufferSizeThenIdealMaxOrderCalculationTerminatesAndErrorIsLogged() {
+        V2Batch sut = new V2Batch();
+        sut.eventuallyLogIdealMaxOrder(Integer.MAX_VALUE, loggerSpy);
+
+        loggerSpy.verifyLogMessage("Error message is printed for sizes that overflow the int shift",
+                "Received batch of size {} bytes that is too large to fit into the pre-allocated memory pool. Reduce the size of the batch to improve performance and avoid data loss.");
+        loggerSpy.verifyLevel(Level.ERROR);
+    }
+
+    @Test(expected = InvalidFrameProtocolException.class)
+    public void givenRequiredSizeOverflowingIntThenBatchIsRejectedWithClearError() {
+        V2Batch sut = new V2Batch();
+        try {
+            sut.addMessage(1, Unpooled.EMPTY_BUFFER, Integer.MAX_VALUE);
+        } finally {
+            sut.release();
+        }
+    }
+
     @Test
     public void givenWarningLogAlreadyPrintedForMaxOrderThenAnyOtherIdealMaxOrderMinorThanThatArentPrinted() {
         // actual maxOrder is 8, the system has already reported an ideal maxOrder of 11, then it wouldn't report
@@ -183,5 +203,27 @@ public class V2BatchTest {
         sut.eventuallyLogIdealMaxOrder(maxChunkSize, loggerSpy);
 
         loggerSpy.verifyNoLog("MaxOrder lover then the one already reported aren't logged");
+    }
+
+    @Test
+    public void bufferGrowsGeometrically() throws Exception {
+        V2Batch sut = new V2Batch();
+        java.lang.reflect.Field field = V2Batch.class.getDeclaredField("internalBuffer");
+        field.setAccessible(true);
+        ByteBuf payload = Unpooled.wrappedBuffer(new byte[1024]);
+        int resizes = 0;
+        try {
+            for (int i = 1; i <= 1000; i++) {
+                int capacity = ((ByteBuf) field.get(sut)).capacity();
+                payload.readerIndex(0);
+                sut.addMessage(i, payload, payload.readableBytes());
+                if (((ByteBuf) field.get(sut)).capacity() != capacity) {
+                    resizes++;
+                }
+            }
+            assertTrue("expected a logarithmic number of resizes, got " + resizes, resizes < 20);
+        } finally {
+            sut.release();
+        }
     }
 }
